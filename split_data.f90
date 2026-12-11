@@ -113,15 +113,15 @@ end subroutine split_stats
 !   n_perm     - Number of permutations to perform (INTENT(IN))
     real(kind=dp), intent(in)  :: x(:)
     integer      , intent(in)  :: n
-    integer      , intent(out) :: k
-    real(kind=dp), intent(out) :: xmeans(3)
-    real(kind=dp), intent(out) :: mse(3)
+    integer      , intent(in)  :: k
+    real(kind=dp), intent(in)  :: xmeans(3)
+    real(kind=dp), intent(in)  :: mse(3)
     real(kind=dp), intent(out) :: test_stat, p_value
     integer, intent(in)  :: n_perm
     real(kind=dp), allocatable :: permuted_x(:)
     real(kind=dp) :: perm_test_stat
-    integer :: i, count
-    real(kind=dp) :: se_diff
+    integer :: i, count, k_perm
+    real(kind=dp) :: se_diff, xmeans_perm(3), mse_perm(3)
     ! Compute observed test statistic
     se_diff = sqrt(mse(2) / (k - 1) + mse(3) / (n - k + 1))
     test_stat = abs(xmeans(2) - xmeans(3)) / se_diff
@@ -133,10 +133,11 @@ end subroutine split_stats
       permuted_x = x
       call random_shuffle(permuted_x)
       ! Find optimal split on permuted data
-      call split_data(permuted_x, k, xmeans, mse)
+      ! (In variables of its own, leaving the caller's k, xmeans and mse.)
+      call split_data(permuted_x, k_perm, xmeans_perm, mse_perm)
       ! Compute test statistic on permuted data
-      se_diff = sqrt(mse(2) / (k - 1) + mse(3) / (n - k + 1))
-      perm_test_stat = abs(xmeans(2) - xmeans(3)) / se_diff
+      se_diff = sqrt(mse_perm(2) / (k_perm - 1) + mse_perm(3) / (n - k_perm + 1))
+      perm_test_stat = abs(xmeans_perm(2) - xmeans_perm(3)) / se_diff
       if (perm_test_stat >= test_stat) count = count + 1
     end do
     p_value = real(count + 1, kind=dp) / real(n_perm + 1, kind=dp)
